@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de IA local — seis sistemas, una GPU de 8 GB</title>
+<meta name="description" content="Seis sistemas de IA construidos por Claude, dirigido por una persona, sobre una RTX 4060 de 8 GB. DAW generativo, trading cuantitativo, vídeo narrado, clonación de voz, generación de imagen y agentes RAG.">
+<meta property="og:title" content="Laboratorio de IA local">
+<meta property="og:description" content="Seis sistemas construidos por una IA, dirigida por una persona, sobre una GPU de 8 GB.">
+<meta property="og:image" content="https://femogo.github.io/laboratorio-ia-local/capturas/banner.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --negro:#07090c;
+  --panel:#0d1016;
+  --panel-alto:#12161e;
+  --linea:rgba(255,255,255,.08);
+  --linea-viva:rgba(255,255,255,.16);
+  --texto:#e9edf4;
+  --texto-medio:#98a2b3;
+  --texto-tenue:#68717f;
+  --azul:#7c9dff;
+  --verde:#2dd4a0;
+  --ambar:#f5a524;
+  --serif:"Instrument Serif",Georgia,serif;
+  --sans:"IBM Plex Sans",-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ancho:1160px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--negro);color:var(--texto);
+  font-family:var(--sans);font-size:17px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+/* Rejilla técnica de fondo: da textura de plano sin robar atención. */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 10%,transparent 75%);
+}
+.envoltura{position:relative;z-index:1;max-width:var(--ancho);margin:0 auto;padding:0 28px}
+
+/* ── tipografía ────────────────────────────────────────────────────────── */
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.012em;line-height:1.06}
+.etiqueta{
+  font-family:var(--mono);font-size:12px;font-weight:500;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--azul);
+}
+.mono{font-family:var(--mono)}
+
+/* ── cabecera ──────────────────────────────────────────────────────────── */
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(7,9,12,.82);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--linea);
+}
+.barra{display:flex;align-items:center;gap:20px;height:58px}
+.marca{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--texto)}
+.marca b{color:var(--azul);font-weight:600}
+.barra nav{margin-left:auto;display:flex;gap:26px}
+.barra nav a{
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;
+  color:var(--texto-tenue);text-decoration:none;transition:color .18s;
+}
+.barra nav a:hover{color:var(--texto)}
+@media(max-width:780px){.barra nav{display:none}}
+
+/* ── portada ───────────────────────────────────────────────────────────── */
+.portada{padding:96px 0 72px;position:relative}
+.portada .etiqueta{display:block;margin-bottom:24px}
+.portada h1{
+  font-size:clamp(44px,6.6vw,82px);max-width:20ch;margin-bottom:44px;
+}
+.portada h1 em{font-style:italic;color:var(--azul)}
+/* Texto y medidor conviven: si el titular ocupa el ancho, la columna derecha
+   no puede quedarse vacía debajo. */
+.portada-cuerpo{display:grid;grid-template-columns:1.1fr .9fr;gap:52px;align-items:start}
+.entradilla{
+  font-size:clamp(17px,1.9vw,20px);color:var(--texto-medio);
+  max-width:52ch;margin-bottom:14px;
+}
+.entradilla strong{color:var(--texto);font-weight:500}
+@media(max-width:900px){.portada-cuerpo{grid-template-columns:1fr;gap:34px}}
+
+/* El medidor de VRAM es el motivo del sitio: los 8 GB deciden todo. */
+.medidor{
+  padding:22px 24px;
+  background:var(--panel);border:1px solid var(--linea);border-radius:11px;
+}
+.medidor-fila{
+  display:flex;justify-content:space-between;align-items:baseline;
+  flex-wrap:wrap;gap:4px 14px;
+  font-family:var(--mono);font-size:12.5px;color:var(--texto-tenue);
+  letter-spacing:.05em;margin-bottom:12px;
+}
+.medidor-fila b{color:var(--texto);font-weight:500}
+.barra-vram{height:9px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.barra-vram i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--verde),var(--ambar) 72%,#ff6b6b);
+  width:0;animation:llenar 1.7s .5s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes llenar{to{width:94%}}
+.medidor-pie{
+  font-family:var(--mono);font-size:11.5px;color:var(--texto-tenue);
+  margin-top:11px;letter-spacing:.04em;
+}
+
+/* ── cifras ────────────────────────────────────────────────────────────── */
+.cifras{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);
+  margin:76px 0 0;
+}
+.cifra{padding:30px 26px 30px 0;border-right:1px solid var(--linea)}
+.cifra:last-child{border-right:0}
+.cifra .n{
+  font-family:var(--serif);font-size:clamp(34px,4.4vw,50px);
+  line-height:1;color:var(--texto);display:block;margin-bottom:9px;
+}
+.cifra .d{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--texto-tenue);line-height:1.5}
+@media(max-width:820px){
+  .cifras{grid-template-columns:1fr 1fr}
+  .cifra:nth-child(2){border-right:0}
+  .cifra:nth-child(1),.cifra:nth-child(2){border-bottom:1px solid var(--linea)}
+}
+
+/* ── secciones ─────────────────────────────────────────────────────────── */
+section{padding:96px 0}
+.titulo-seccion{margin-bottom:52px;max-width:62ch}
+.titulo-seccion .etiqueta{display:block;margin-bottom:18px}
+.titulo-seccion h2{font-size:clamp(32px,4.4vw,50px);margin-bottom:20px}
+.titulo-seccion p{color:var(--texto-medio);font-size:18px}
+
+/* ── unidades del rack ─────────────────────────────────────────────────── */
+.unidad{
+  display:grid;grid-template-columns:1fr 1.15fr;gap:44px;align-items:center;
+  padding:38px 0 38px 30px;position:relative;
+  border-top:1px solid var(--linea);
+}
+.unidad:last-child{border-bottom:1px solid var(--linea)}
+.unidad::before{
+  content:"";position:absolute;left:0;top:38px;bottom:38px;width:3px;
+  background:var(--acento);border-radius:99px;opacity:.55;transition:opacity .3s;
+}
+.unidad:hover::before{opacity:1}
+.unidad:nth-child(even) .u-texto{order:2}
+.unidad:nth-child(even) .u-imagen{order:1}
+.u-num{
+  font-family:var(--mono);font-size:12px;letter-spacing:.18em;
+  color:var(--acento);margin-bottom:14px;display:block;
+}
+.unidad h3{font-size:clamp(26px,3.1vw,34px);margin-bottom:15px}
+.unidad h3 a{color:var(--texto);text-decoration:none;transition:color .2s}
+.unidad h3 a:hover{color:var(--acento)}
+.unidad p{color:var(--texto-medio);font-size:16.5px;margin-bottom:15px}
+.unidad p strong{color:var(--texto);font-weight:500}
+.pila{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px}
+.pila span{
+  font-family:var(--mono);font-size:11.5px;padding:5px 11px;border-radius:5px;
+  background:rgba(255,255,255,.045);border:1px solid var(--linea);color:var(--texto-tenue);
+}
+.u-imagen{position:relative;border-radius:9px;overflow:hidden;border:1px solid var(--linea);
+  background:var(--panel);display:block;line-height:0}
+.u-imagen img{width:100%;height:auto;display:block;transition:transform .55s cubic-bezier(.22,1,.36,1)}
+.unidad:hover .u-imagen img{transform:scale(1.028)}
+@media(max-width:900px){
+  .unidad{grid-template-columns:1fr;gap:26px;padding-left:22px}
+  .unidad:nth-child(even) .u-texto{order:1}
+  .unidad:nth-child(even) .u-imagen{order:2}
+}
+
+/* ── citas de dirección ────────────────────────────────────────────────── */
+.citas{display:grid;gap:26px}
+.cita{
+  padding:34px 36px;background:var(--panel);
+  border:1px solid var(--linea);border-left:2px solid var(--azul);border-radius:9px;
+}
+.cita q{
+  font-family:var(--serif);font-size:clamp(24px,3vw,32px);line-height:1.28;
+  color:var(--texto);display:block;margin-bottom:18px;quotes:"«" "»";
+}
+.cita p{color:var(--texto-medio);font-size:16px;max-width:72ch}
+
+/* ── método ────────────────────────────────────────────────────────────── */
+.metodo{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--linea);
+  border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+.metodo>div{background:var(--panel);padding:28px 30px}
+.metodo h4{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--azul);
+  margin-bottom:11px;letter-spacing:.03em}
+.metodo p{color:var(--texto-medio);font-size:15.5px}
+@media(max-width:760px){.metodo{grid-template-columns:1fr}}
+
+/* ── máquina ───────────────────────────────────────────────────────────── */
+.maquina{
+  background:var(--panel);border:1px solid var(--linea);border-radius:11px;
+  padding:32px 34px;overflow-x:auto;
+}
+.maquina pre{
+  font-family:var(--mono);font-size:13.5px;line-height:1.85;color:var(--texto-medio);
+  white-space:pre;
+}
+.maquina pre b{color:var(--texto);font-weight:500}
+.maquina pre .ac{color:var(--ambar)}
+
+/* ── capacidades ───────────────────────────────────────────────────────── */
+.lista-cap{list-style:none;display:grid;gap:2px}
+.lista-cap li{
+  padding:22px 0 22px 34px;border-bottom:1px solid var(--linea);position:relative;
+  color:var(--texto-medio);font-size:16.5px;
+}
+.lista-cap li:first-child{border-top:1px solid var(--linea)}
+.lista-cap li::before{
+  content:"→";position:absolute;left:0;top:22px;
+  font-family:var(--mono);color:var(--verde);font-size:15px;
+}
+.lista-cap li b{color:var(--texto);font-weight:500}
+
+/* ── cierre ────────────────────────────────────────────────────────────── */
+.cierre{
+  border-top:1px solid var(--linea);padding:82px 0 54px;
+}
+.cierre h2{font-size:clamp(30px,4vw,44px);margin-bottom:22px;max-width:20ch}
+.cierre p{color:var(--texto-medio);max-width:56ch;margin-bottom:32px;font-size:18px}
+.botones{display:flex;gap:13px;flex-wrap:wrap}
+.boton{
+  display:inline-block;padding:13px 26px;border-radius:7px;text-decoration:none;
+  font-family:var(--mono);font-size:13.5px;letter-spacing:.04em;transition:all .2s;
+}
+.boton.lleno{background:var(--azul);color:#080a0f;font-weight:600}
+.boton.lleno:hover{background:#9db4ff;transform:translateY(-1px)}
+.boton.hueco{border:1px solid var(--linea-viva);color:var(--texto)}
+.boton.hueco:hover{border-color:var(--azul);color:var(--azul)}
+footer{
+  border-top:1px solid var(--linea);padding:32px 0 56px;
+  font-family:var(--mono);font-size:12px;color:var(--texto-tenue);line-height:1.9;
+}
+
+/* ── entrada escalonada ────────────────────────────────────────────────── */
+.aparece{opacity:0;transform:translateY(18px);animation:subir .85s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes subir{to{opacity:1;transform:none}}
+.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}
+.d4{animation-delay:.30s}.d5{animation-delay:.40s}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .aparece{opacity:1;transform:none}
+  .barra-vram i{width:94%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="envoltura barra">
+    <span class="marca">laboratorio <b>ia</b> local</span>
+    <nav>
+      <a href="#proyectos">Proyectos</a>
+      <a href="#direccion">Dirección</a>
+      <a href="#metodo">Método</a>
+      <a href="#maquina">Máquina</a>
+      <a href="https://github.com/femogo">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="envoltura">
+
+  <div class="portada">
+    <span class="etiqueta aparece d1">Portfolio · seis sistemas · un contenedor</span>
+    <h1 class="aparece d2">Seis sistemas construidos por una IA, <em>dirigida por una persona</em>.</h1>
+    <div class="portada-cuerpo">
+      <div class="aparece d3">
+        <p class="entradilla">
+          Un DAW que compone música. Una plataforma de trading que avisa cuando te
+          estás engañando. Una fábrica de vídeos narrados. Un estudio de clonación
+          de voz. Un generador de imagen. Agentes con memoria vectorial.
+        </p>
+        <p class="entradilla">
+          Todo en un contenedor LXC dentro de un Proxmox doméstico.
+          <strong>No escribí ni una línea de código: la escribió Claude, y yo la dirigí.</strong>
+        </p>
+      </div>
+
+      <div class="medidor aparece d4">
+        <div class="medidor-fila">
+          <span>NVIDIA RTX 4060 · VRAM</span>
+          <span><b>7 168</b> / 8 188 MiB</span>
+        </div>
+        <div class="barra-vram"><i></i></div>
+        <div class="medidor-pie">
+          El techo de todo. No caben dos modelos a la vez, y esa es la restricción
+          que decidió el diseño de los seis.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cifras aparece d5">
+    <div class="cifra"><span class="n">6</span><span class="d">Sistemas<br>completos</span></div>
+    <div class="cifra"><span class="n">~100k</span><span class="d">Líneas<br>de código</span></div>
+    <div class="cifra"><span class="n">8 GB</span><span class="d">VRAM<br>disponible</span></div>
+    <div class="cifra"><span class="n">0</span><span class="d">Líneas escritas<br>por mí</span></div>
+  </div>
+
+  <section id="proyectos">
+    <div class="titulo-seccion">
+      <span class="etiqueta">Las unidades</span>
+      <h2>Qué hay en el rack</h2>
+      <p>Cada uno es un repositorio con su documentación, sus capturas, su tutorial
+         y la crónica de su construcción narrada por la propia IA.</p>
+    </div>
+
+    <div class="unidad" style="--acento:#7c9dff">
+      <div class="u-texto">
+        <span class="u-num">Unidad 01 · Audio</span>
+        <h3><a href="https://github.com/femogo/estudio-musical-ia">Estudio musical</a></h3>
+        <p>Un DAW de verdad en el navegador: pistas, clips, piano roll,
+           sintetizadores, mezclador con envíos y medición LUFS. Le pides una
+           canción hablando y devuelve audio real, que luego editas.</p>
+        <p><strong>Un solo motor de mezcla</strong>, en JavaScript. El navegador
+           reproduce con <span class="mono">AudioContext</span> y exporta con
+           <span class="mono">OfflineAudioContext</span>: mismo grafo, mismo código.
+           Dos motores divergen siempre.</p>
+        <div class="pila"><span>ACE-Step</span><span>Demucs</span><span>Web Audio API</span><span>FastAPI</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/estudio-musical-ia">
+        <img src="capturas/musical.png" alt="Línea de tiempo del DAW con cuatro pistas separadas y el mezclador" loading="lazy">
+      </a>
+    </div>
+
+    <div class="unidad" style="--acento:#2dd4a0">
+      <div class="u-texto">
+        <span class="u-num">Unidad 02 · Cuantitativo</span>
+        <h3><a href="https://github.com/femogo/trading-algoritmico">Trading algorítmico</a></h3>
+        <p>No se construyó para ganar dinero. Se construyó para
+           <strong>detectar el autoengaño</strong>: cuenta cuántas configuraciones
+           has probado, calcula el Sharpe esperable por puro azar y lo pone en rojo
+           en la cabecera del informe.</p>
+        <p>Ninguna estrategia del repositorio supera el umbral, y el sistema lo
+           dice. Ese es el resultado, no el fracaso.</p>
+        <div class="pila"><span>vectorbt</span><span>Optuna</span><span>Polars</span><span>169 tests</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/trading-algoritmico">
+        <img src="capturas/trading.png" alt="Informe walk-forward con el aviso de sobreajuste en cabecera" loading="lazy">
+      </a>
+    </div>
+
+    <div class="unidad" style="--acento:#f5a524">
+      <div class="u-texto">
+        <span class="u-num">Unidad 03 · Vídeo</span>
+        <h3><a href="https://github.com/femogo/fabrica-video-narrado">Fábrica de vídeo narrado</a></h3>
+        <p>De un texto en prosa a un vídeo montado: voz, imágenes generadas,
+           subtítulos sincronizados palabra a palabra. Once fases, cada una con
+           checkpoint y reanudable por separado.</p>
+        <p>Los subtítulos muestran <strong>el guion, no la transcripción</strong>:
+           Whisper aporta sólo el <em>cuándo</em>. Un error de voz se oye, pero
+           nunca se escribe.</p>
+        <div class="pila"><span>XTTS v2</span><span>Whisper</span><span>SDXL</span><span>FFmpeg</span><span>React</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/fabrica-video-narrado">
+        <img src="capturas/video.png" alt="Panel del pipeline con el estado de los servicios y la VRAM" loading="lazy">
+      </a>
+    </div>
+
+    <div class="unidad" style="--acento:#67c5e8">
+      <div class="u-texto">
+        <span class="u-num">Unidad 04 · Voz</span>
+        <h3><a href="https://github.com/femogo/estudio-voz-ia">Estudio de voz</a></h3>
+        <p>Clona una voz desde unas grabaciones y le hace leer un texto. O separa
+           una canción, pasa la voz por un modelo entrenado con la tuya y vuelve a
+           mezclar.</p>
+        <p>Todos los modelos elegidos <strong>permiten uso comercial</strong>. Esa
+           restricción descartó a los tres candidatos que mejor sonaban: el código
+           puede ser MIT y los pesos no serlo.</p>
+        <div class="pila"><span>Chatterbox</span><span>RVC / Applio</span><span>Demucs</span><span>PyTorch</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/estudio-voz-ia">
+        <img src="capturas/voz.png" alt="Interfaz de clonación de voz con perfiles y controles de lectura" loading="lazy">
+      </a>
+    </div>
+
+    <div class="unidad" style="--acento:#6366f1">
+      <div class="u-texto">
+        <span class="u-num">Unidad 05 · Imagen</span>
+        <h3><a href="https://github.com/femogo/estudio-imagen-video-ia">Estudio de imagen y vídeo</a></h3>
+        <p>ComfyUI es un editor de grafos, potentísimo e imposible para sentarse a
+           crear. Esta es la aplicación que le pusimos encima: escribes qué quieres
+           ver y el grafo se construye solo.</p>
+        <p><strong>Cero dependencias</strong>: backend con la librería estándar de
+           Python, frontend en JavaScript vanilla sin bundler. Sin framework que te
+           resuelva el estado, las capas se separan de verdad.</p>
+        <div class="pila"><span>ComfyUI</span><span>SDXL</span><span>Wan 2.2</span><span>Ollama</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/estudio-imagen-video-ia">
+        <img src="capturas/imagen.png" alt="Galería con 27 plantillas de generación y sus imágenes de muestra" loading="lazy">
+      </a>
+    </div>
+
+    <div class="unidad" style="--acento:#e0b872">
+      <div class="u-texto">
+        <span class="u-num">Unidad 06 · Agentes</span>
+        <h3><a href="https://github.com/femogo/agentes-rag-debate">Agentes RAG</a></h3>
+        <p>Dos agentes, cada uno con su propio índice vectorial, debaten sin
+           repetirse. Marx recupera de <em>El Capital</em>; Smith, de
+           <em>La Riqueza de las Naciones</em>. De índices separados: si comparten,
+           convergen.</p>
+        <p>Incluye la historia de cómo se <strong>retiraron cuatro tandas de
+           benchmarks</strong> al descubrir que el juez automático que los producía
+           acertaba 3 de 6.</p>
+        <div class="pila"><span>ChromaDB</span><span>Ollama</span><span>SSE</span><span>FastAPI</span></div>
+      </div>
+      <a class="u-imagen" href="https://github.com/femogo/agentes-rag-debate">
+        <img src="capturas/rag.png" alt="Salida en terminal del debate entre Marx y Smith" loading="lazy">
+      </a>
+    </div>
+  </section>
+
+  <section id="direccion">
+    <div class="titulo-seccion">
+      <span class="etiqueta">De qué va esto en realidad</span>
+      <h2>Dirigir una IA es un trabajo, y tiene técnica</h2>
+      <p>No sé escribir un vocoder, ni un walk-forward con purge y embargo, ni un
+         grafo de Web Audio. La IA sí. Lo mío fue decidir qué se construía, poner
+         las restricciones que no se negocian, y decir que no cuando lo que me
+         enseñaba funcionaba pero no servía. Tres momentos, de los seis proyectos:</p>
+    </div>
+
+    <div class="citas">
+      <div class="cita">
+        <q>Si al final no se puede cortar un clip, dibujar una nota y subir un fader, el proyecto ha fallado aunque la IA suene bien.</q>
+        <p>La primera propuesta era un formulario con un botón: es lo que sale por
+           defecto, porque es lo que funciona a la primera. Eso convirtió un fin de
+           semana en nueve fases, y el proyecto en algo que merece la pena enseñar.</p>
+      </div>
+      <div class="cita">
+        <q>¿Qué licencia tiene?</q>
+        <p>Cuatro palabras que tiraron el modelo de voz elegido, y los dos
+           siguientes. El código puede ser MIT y los pesos heredar la licencia del
+           dataset con el que se entrenaron. Rehacer el módulo costó una sesión;
+           preguntarlo antes habría costado un minuto.</p>
+      </div>
+      <div class="cita">
+        <q>No los re-juzgues con otro juez automático. Si quieres el número real, se lee a mano.</q>
+        <p>Cuando el juez que evaluaba el texto generado falló la calibración contra
+           lectura humana, el instinto de la IA fue anotar el problema y seguir. La
+           instrucción fue retirar las conclusiones: cuatro tandas de benchmarks a
+           la basura. Es lo mejor que hay en ese repositorio.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="metodo">
+    <div class="titulo-seccion">
+      <span class="etiqueta">El método</span>
+      <h2>Cuatro ficheros por proyecto</h2>
+      <p>Nada sofisticado. Es lo que evita que un proyecto de veinte sesiones se
+         desmorone, porque el contexto no sobrevive entre sesiones y la
+         documentación sí.</p>
+    </div>
+
+    <div class="metodo">
+      <div>
+        <h4>CLAUDE.md</h4>
+        <p>Las reglas que no se negocian. Se lee al empezar cada sesión: restricciones
+           de hardware, decisiones ya cerradas y —sobre todo— la lista de qué NO hacer.</p>
+      </div>
+      <div>
+        <h4>PLAN.md</h4>
+        <p>Las fases y su criterio de terminado. Una fase acaba cuando todos sus puntos
+           pasan de verdad, ejecutados y no supuestos.</p>
+      </div>
+      <div>
+        <h4>ESTADO.md</h4>
+        <p>Dónde estamos y cuál es la siguiente acción concreta. Si no coincide con lo
+           que hay en el disco, se arregla antes de tocar nada.</p>
+      </div>
+      <div>
+        <h4>BITACORA.md</h4>
+        <p>Qué se hizo, qué se <b>midió</b> y qué se aprendió, por sesión. Es lo que
+           permite retomar sin releerlo todo, y de donde salen estas historias.</p>
+      </div>
+    </div>
+
+    <p style="margin-top:32px;color:var(--texto-medio);max-width:64ch">
+      Y una regla que aparece en los seis: <strong style="color:var(--texto)">lo que
+      no se ha ejecutado, no se afirma</strong>. Si dice que genera dos minutos de
+      audio en cuarenta segundos, es porque alguien lo cronometró y el fichero
+      existe en el disco.
+    </p>
+  </section>
+
+  <section id="maquina">
+    <div class="titulo-seccion">
+      <span class="etiqueta">La máquina</span>
+      <h2>Un servidor, una gráfica, ningún servicio de pago</h2>
+    </div>
+
+    <div class="maquina">
+<pre>Proxmox VE · Debian 13
+└── LXC «ia-gpu» · 20 GB RAM · 6 núcleos · 250 GB
+    ├── <b>NVIDIA RTX 4060 · 8 GB VRAM</b>   <span class="ac">← el techo de todo</span>
+    ├── Ollama          modelos de lenguaje locales
+    ├── ComfyUI         imagen y vídeo
+    └── 6 servicios systemd, arrancando con el contenedor</pre>
+    </div>
+
+    <p style="margin-top:30px;color:var(--texto-medio);max-width:64ch">
+      Los 8 GB son el personaje principal de las seis historias. Como no caben dos
+      modelos a la vez, los seis proyectos acaban teniendo lo mismo: una cola con
+      un solo worker, descarga explícita de VRAM entre fases, y una comprobación de
+      memoria <em>antes</em> de encolar que rechaza el trabajo con un mensaje útil
+      en lugar de morir con un error de memoria.
+    </p>
+    <p style="margin-top:18px;color:var(--texto-medio);max-width:64ch">
+      Una restricción dura obliga a decidir. Con una tarjeta de 80 GB, la mitad de
+      las decisiones interesantes de estos repositorios no habrían existido.
+    </p>
+  </section>
+
+  <section>
+    <div class="titulo-seccion">
+      <span class="etiqueta">Qué sé hacer, según esto</span>
+      <h2>Ni más ni menos que lo que se ve</h2>
+    </div>
+
+    <ul class="lista-cap">
+      <li><b>Llevar un proyecto de veinte sesiones sin que se desmorone</b>, usando
+          la documentación como memoria externa de la IA.</li>
+      <li><b>Poner restricciones que mejoran el diseño</b> en vez de limitarlo: cero
+          dependencias, un solo motor de mezcla, editar sin cargar otro modelo.</li>
+      <li><b>Distinguir «funciona» de «sirve»</b>, que es lo que la IA no hace sola.
+          Tres de los seis proyectos tienen una fase entera dedicada a rehacer algo
+          que ya funcionaba.</li>
+      <li><b>Exigir medidas en vez de adjetivos.</b> Cuatro modelos de vídeo
+          comparados generando el mismo clip. Un bug de FFmpeg cazado midiendo el
+          brillo de los fotogramas. Una interfaz declarada inservible porque medía
+          8 639 píxeles de alto.</li>
+      <li><b>Saber cuándo un resultado no vale</b>, y retirarlo aunque sea tuyo.</li>
+    </ul>
+  </section>
+
+  <div class="cierre">
+    <h2>Con mejores medios, esto escala.</h2>
+    <p>La restricción aquí no ha sido la ambición: han sido 8 GB y las tardes
+       libres. Si estás montando algo con IA y esto te suena útil, hablemos.</p>
+    <div class="botones">
+      <a class="boton lleno" href="https://github.com/femogo/laboratorio-ia-local">Ver el repositorio</a>
+      <a class="boton hueco" href="https://github.com/femogo">GitHub ↗</a>
+      <a class="boton hueco" href="#">LinkedIn ↗</a>
+    </div>
+  </div>
+
+  <footer>
+    Todo el código de los seis repositorios lo escribió Claude (Anthropic).
+    Esta página también.<br>
+    Yo dirigí, medí, corregí y decidí qué se tiraba.
+  </footer>
+
+</div>
+</body>
+</html>
