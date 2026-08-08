@@ -161,6 +161,30 @@ descubrir que el juez automático que los producía acertaba 3 de 6.
 
 ---
 
+## Y una herramienta para la propia IA
+
+Los seis de arriba son cosas construidas **con** una IA. Este es lo contrario: una
+herramienta construida **para** ella, sobre el problema que atraviesa los seis.
+
+### 🔎 [ahorro-tokens](https://github.com/femogo/ahorro-tokens-marketplace)
+
+Plugin de Claude Code que audita cuánto contexto se está comiendo un proyecto: el
+coste en tokens de su `CLAUDE.md`, los servidores MCP conectados, y hasta tres
+recortes concretos.
+
+El plugin **no añade consumo permanente**: es un comando que se invoca, no una
+skill autocargada. Entra en el contexto sólo cuando lo llamas — que es
+exactamente lo que audita.
+
+```
+claude plugin marketplace add femogo/ahorro-tokens-marketplace
+claude plugin install ahorro-tokens@ahorro-tokens-marketplace
+```
+
+`Claude Code` · `Bash` · `MIT`
+
+---
+
 ## De qué va esto en realidad
 
 De que dirigir bien a una IA es un trabajo, y tiene técnica.
@@ -263,5 +287,5 @@ Si estás montando algo con IA y esto te suena útil, escríbeme.
 
 ---
 
-<sub>Todo el código de estos seis repositorios lo escribió Claude (Anthropic).
+<sub>Todo el código de estos repositorios lo escribió Claude (Anthropic).
 Esta página también. Yo dirigí, medí, corregí y decidí qué se tiraba.</sub>
