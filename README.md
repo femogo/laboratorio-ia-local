@@ -259,7 +259,7 @@ la ambición: han sido 8 GB y las tardes libres.
 
 Si estás montando algo con IA y esto te suena útil, escríbeme.
 
-[GitHub](https://github.com/femogo) · LinkedIn: `<pon aquí tu URL>`
+[GitHub](https://github.com/femogo)
 
 ---
 
